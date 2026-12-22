@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Новогодняя сказка Софии</title>
+<meta name="claude:search" content="Новогодняя игра для малыша на телефоне: Дед Мороз поздравляет, а девочка с мамой и папой играет, лечит зверят, рисует, решает простые головоломки, катается на коньках и смотрит мультики. Крупные кнопки и голосовые подсказки.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{height:100%;overflow:hidden;background:#0e1a3d;font-family:ui-rounded,"SF Pro Rounded","Nunito",system-ui,sans-serif;color:#fff}
+#app{position:fixed;inset:0;max-width:520px;margin:auto;overflow:hidden;touch-action:none}
+#snow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+#screen{position:absolute;inset:0;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 8px) 10px calc(env(safe-area-inset-bottom) + 8px)}
+.top{display:flex;align-items:center;gap:8px;min-height:56px}
+.round{width:56px;height:56px;border-radius:50%;border:3px solid #fff;background:#e8483f;font-size:26px;color:#fff;flex:none}
+.title{flex:1;text-align:center;font-size:22px;font-weight:800;text-shadow:0 2px 4px #0008;line-height:1.1}
+.stars{flex:none;min-width:62px;background:#0005;border-radius:20px;padding:8px 10px;font-size:19px;font-weight:800;text-align:center}
+.stage{flex:1;position:relative;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.row{display:flex;gap:12px;justify-content:center;align-items:flex-end;flex-wrap:wrap}
+button{font-family:inherit;cursor:pointer;touch-action:manipulation}
+.big{border:4px solid #fff;border-radius:40px;background:linear-gradient(#ff6a5c,#d42f2f);color:#fff;font-size:30px;font-weight:900;padding:16px 36px;box-shadow:0 6px 0 #8e1c1c}
+.tile{border:4px solid #fff;border-radius:28px;background:#fff;color:#233;box-shadow:0 5px 0 #0004;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:16px}
+.tile b{font-size:44px;line-height:1.15}
+.menu{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:10px;width:100%;flex:1;min-height:0}
+.pick{width:104px;height:104px;font-size:62px}.lbl{font-size:16px}.lbl b{font-size:44px}
+.ask{background:#fff;color:#223;border-radius:24px;padding:10px 16px;font-size:21px;font-weight:800;text-align:center;max-width:96%}
+svg{display:block;overflow:visible}
+.wig{animation:wig .5s 3}.hop{animation:hop .6s 2}.pop{animation:pop .35s forwards}.breathe{animation:br 2.4s ease-in-out infinite}
+@keyframes wig{25%{transform:rotate(-9deg)}75%{transform:rotate(9deg)}}
+@keyframes hop{50%{transform:translateY(-24px)}}
+@keyframes pop{to{transform:scale(1.8);opacity:0}}
+@keyframes br{50%{transform:translateY(-5px)}}
+canvas.pad{background:#fff;border-radius:22px;border:4px solid #ffd54a;width:100%;flex:1;min-height:0;touch-action:none}
+.sw{width:44px;height:44px;border-radius:50%;border:4px solid #fff;font-size:24px;background:#fff}
+.sw.on{transform:scale(1.22);border-color:#ffd54a}
+.fly{position:absolute;font-size:34px;pointer-events:none;z-index:9;animation:fly 1s forwards}
+@keyframes fly{to{transform:translateY(-120px) scale(1.5);opacity:0}}
+.scene{position:relative;width:100%;flex:1;min-height:0;border-radius:24px;overflow:hidden;touch-action:none}
+.abs{position:absolute}
+</style>
+</head>
+<body>
+<div id="app"><div id="screen"></div><canvas id="snow"></canvas></div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), scr=$('#screen');
+const rnd=a=>a[Math.random()*a.length|0], mix=a=>[...a].sort(()=>Math.random()-.5);
+let stars=0, sound=true, outfit='pj', timers=[], stops=[];
+try{stars=+localStorage.getItem('sofiaStars')||0;outfit=localStorage.getItem('sofiaOutfit')||'pj'}catch(e){}
+const save=()=>{try{localStorage.setItem('sofiaStars',stars);localStorage.setItem('sofiaOutfit',outfit)}catch(e){}};
+const later=(f,t)=>timers.push(setTimeout(f,t));
+
+/* ---------- звук и голос ---------- */
+let ac;
+function tone(f,t=0,d=.25,type='triangle',v=.14){
+  if(!sound||!ac)return; const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+t;
+  o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.001,s+d);
+  o.connect(g).connect(ac.destination);o.start(s);o.stop(s+d);
+}
+const ding=()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.09));
+const boop=()=>tone(300+Math.random()*500,0,.14,'sine',.2);
+const oops=()=>tone(220,0,.25,'sine',.12);
+function say(text,who){
+  if(!sound||!window.speechSynthesis)return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);u.lang='ru-RU';
+  const v=speechSynthesis.getVoices().find(v=>v.lang.startsWith('ru'));if(v)u.voice=v;
+  u.rate=.9;u.pitch=who==='ded'?.55:who==='dad'?.8:who==='kid'?1.6:1.2;
+  speechSynthesis.speak(u);
+}
+/* «В лесу родилась ёлочка» (Л. Бекман, 1905) */
+const NOTE={C:262,D:294,E:330,F:349,G:392,A:440,H:494,c:523,d:587};
+const SONG="C A A G A F C C C A A H G c - c D D H H A G F C A A G A F".split(' ');
+let music=null;
+function toggleMusic(){
+  if(music){clearInterval(music);music=null;return}
+  let i=0;music=setInterval(()=>{const n=SONG[i++%SONG.length];if(NOTE[n])tone(NOTE[n],0,.45,'triangle',.07)},380);
+}
+
+/* ---------- персонажи ---------- */
+const svg=(vb,h,body,cls='')=>`<svg class="${cls}" viewBox="${vb}" style="height:${h};max-width:100%">${body}</svg>`;
+const eyes=(y,c,dx=13)=>[-dx,dx].map(x=>`<ellipse cx="${60+x}" cy="${y}" rx="6" ry="7" fill="#fff"/><circle cx="${60+x}" cy="${y+1}" r="4.6" fill="${c}"/><circle cx="${60+x}" cy="${y+1}" r="2.2" fill="#222"/><circle cx="${61.5+x}" cy="${y-1}" r="1.5" fill="#fff"/>`).join('');
+const cheeks=y=>`<circle cx="39" cy="${y}" r="6" fill="#ff8f8f" opacity=".45"/><circle cx="81" cy="${y}" r="6" fill="#ff8f8f" opacity=".45"/>`;
+const smile=y=>`<path d="M47 ${y}q13 15 26 0z" fill="#b8434f"/><path d="M50 ${y+1}h20q-10 5-20 0z" fill="#fff"/>`;
+const flowers=pts=>pts.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2" fill="#c9788a"/><circle cx="${x+2}" cy="${y+2}" r="1" fill="#7a9a6a"/>`).join('');
+
+function sofia(h='200px',o=outfit,skates=false){
+  const C={pj:['#ffd5c2','#ffd5c2'],party:['#efc3dc','#7fc9cf'],winter:['#ff6fa5','#5b6ee1'],snow:['#8fd3ff','#8fd3ff']}[o];
+  let b=`<path d="M22 70Q14 22 60 16q46 6 38 54l-4 34q-10-6-12-20H38q-2 14-12 20z" fill="#c99a62"/>
+  <path d="M44 140l-4 48h14l6-36 6 36h14l-4-48z" fill="${C[1]}"/>
+  <path d="M40 183h15v13H36zM65 183h15l4 13H65z" fill="${skates?'#fff':'#fdfdfd'}" stroke="#ddd"/>
+  ${skates?'<path d="M34 201h24M63 201h24" stroke="#9fb4c7" stroke-width="4" stroke-linecap="round"/><path d="M42 196v5M52 196v5M70 196v5M80 196v5" stroke="#9fb4c7" stroke-width="2"/>':''}
+  <path d="M40 94q20-8 40 0l5 50q-25 8-50 0z" fill="${C[0]}"/>
+  <path d="M41 99L25 130l9 5 14-24M79 99l16 31-9 5-14-24" stroke="${C[0]}" stroke-width="4" fill="${C[0]}" stroke-linejoin="round"/>
+  <circle cx="28" cy="135" r="6" fill="#f7cdb0"/><circle cx="92" cy="135" r="6" fill="#f7cdb0"/>`;
+  if(o==='pj')b+=`<path d="M36 100q-2-10 12-8M84 100q2-10-12-8" stroke="#ffd0c0" stroke-width="8" fill="none" stroke-linecap="round"/>`+flowers([[50,104],[68,110],[55,122],[73,130],[45,136],[62,138],[50,160],[70,155],[47,176],[72,174]]);
+  if(o==='party')b+=`<path d="M45 152l8 6 7-6 8 6 8-6" stroke="#d8589f" stroke-width="3" fill="none"/>`;
+  if(o==='winter')b+=`<path d="M40 98q20 12 40 0v9q-20 12-40 0z" fill="#fff"/><path d="M68 108l8 26-10 3-6-26z" fill="#fff"/>`;
+  if(o==='snow')b+=`<path d="M40 130q20 8 40 0l14 40q-34 14-68 0z" fill="#b9e6ff"/><text x="60" y="124" text-anchor="middle" font-size="22" fill="#fff">❄</text>`;
+  b+=`<ellipse cx="60" cy="59" rx="33" ry="34" fill="#f9d3b8"/>
+  <path d="M27 56Q26 22 60 22t33 34Q84 38 62 35q-22 2-35 21z" fill="#d6aa72"/>
+  <path d="M60 24v11M46 27q-8 8-12 20M74 27q8 8 12 20" stroke="#b98a55" stroke-width="1.5" fill="none"/>
+  <circle cx="36" cy="31" r="7" fill="#d6aa72"/><circle cx="84" cy="31" r="7" fill="#d6aa72"/>
+  <circle cx="39" cy="35" r="3.5" fill="#ff7eb0"/><circle cx="81" cy="35" r="3.5" fill="#ff7eb0"/>
+  ${eyes(60,'#5d8fb5')}${cheeks(72)}<path d="M57 70q3 3 6 0" stroke="#d99a80" fill="none" stroke-width="2"/>${smile(75)}`;
+  if(o==='party')b+=`<path d="M40 24l2-16 9 9 9-15 9 15 9-9 2 16z" fill="#dfe6f0" stroke="#8d99ab" stroke-width="2"/>`+[47,73].map(x=>`<ellipse cx="${x}" cy="60" rx="13" ry="10" fill="#222" stroke="#ffd91a" stroke-width="5" stroke-dasharray="1 5.5" stroke-linecap="round"/><ellipse cx="${x}" cy="60" rx="11" ry="8" fill="#222" stroke="#ffd91a" stroke-width="2"/>`).join('')+'<path d="M58 58h4" stroke="#ffd91a" stroke-width="4"/>';
+  if(o==='winter')b+=`<path d="M27 42q4-34 33-34t33 34z" fill="#ff6fa5"/><rect x="25" y="36" width="70" height="11" rx="5" fill="#fff"/><circle cx="60" cy="7" r="9" fill="#fff"/>`;
+  if(o==='snow')b+=`<path d="M42 27l5-17 8 10 5-16 5 16 8-10 5 17z" fill="#dff6ff" stroke="#6fc0ee" stroke-width="2"/>`;
+  return svg('0 0 120 204',h,b);
+}
+function mom(h='260px'){return svg('0 0 120 260',h,`
+  <path d="M30 55Q28 8 60 8t30 47l10 100q-15 8-24-4V70H44v81q-9 12-24 4z" fill="#6b4327"/>
+  <path d="M22 125l-2 30q12 8 22-2V115M98 125l2 30q-12 8-22-2V115" fill="#a87a4e"/>
+  <path d="M45 95q15-8 30 0l4 40-5 30 4 40H64l-4-35-4 35H42l4-40-5-30z" fill="#1d1b20"/>
+  <path d="M46 98L32 160h9l12-44M74 98l14 62h-9l-12-44" fill="#1d1b20"/>
+  <circle cx="36" cy="164" r="5" fill="#eebc9c"/><circle cx="84" cy="164" r="5" fill="#eebc9c"/>
+  <path d="M42 195h17l-2 58H38zM61 195h17l4 58H63z" fill="#0c0b0e"/><path d="M45 200v45M73 200v45" stroke="#555" stroke-width="2"/>
+  <rect x="54" y="76" width="12" height="18" fill="#eebc9c"/>
+  <ellipse cx="60" cy="54" rx="25" ry="30" fill="#f2c4a4"/>
+  <path d="M35 52Q34 20 60 22q26-2 25 30Q76 40 63 27Q55 44 35 52z" fill="#6b4327"/>
+  <path d="M42 46q7-5 13-1M65 45q6-4 13 1" stroke="#4a2c18" stroke-width="2.5" fill="none"/>
+  ${eyes(54,'#6a4a30',11)}${cheeks(64)}<path d="M50 70q10 9 20 0q-10 4-20 0z" fill="#c4525c" stroke="#c4525c" stroke-width="2"/>
+  <path d="M48 93q12 16 24 0" stroke="#e7b94c" stroke-width="1.5" fill="none"/><circle cx="60" cy="102" r="3" fill="#e7b94c"/>
+  <circle cx="35" cy="62" r="3" fill="#e7b94c"/><circle cx="85" cy="62" r="3" fill="#e7b94c"/>`)}
+function dad(h='270px'){return svg('0 0 120 270',h,`
+  <path d="M38 160l-6 92h22l6-64 6 64h22l-6-92z" fill="#2d1f1b"/>
+  <path d="M28 252h28v13H24zM64 252h28l4 13H64z" fill="#111"/>
+  <path d="M34 90q26-18 52 0l5 76q-31 8-62 0z" fill="#3b2720"/>
+  <path d="M37 93L14 165h16l14-45M83 93l23 72H90l-14-45" fill="#3b2720" stroke="#3b2720" stroke-width="5" stroke-linejoin="round"/>
+  <circle cx="21" cy="173" r="8" fill="#eab997"/><circle cx="99" cy="173" r="8" fill="#eab997"/>
+  <path d="M42 88q18-6 36 0l5 72q-23 8-46 0z" fill="#453a2b"/>
+  <path d="M39 106q21 5 42 0M39 120q21 5 42 0M38 134q22 5 44 0M38 147q22 5 44 0M60 90v73" stroke="#2c2419" stroke-width="2" fill="none"/>
+  <path d="M38 88q22 24 44 0l-8-10H46z" fill="#3b2720"/>
+  <rect x="50" y="70" width="20" height="20" fill="#e3ae8c"/>
+  <circle cx="33" cy="52" r="6" fill="#eab997"/><circle cx="87" cy="52" r="6" fill="#eab997"/>
+  <path d="M34 42q0-28 26-28t26 28v13q-3 27-26 29q-23-2-26-29z" fill="#efc09e"/>
+  <path d="M34 48q-4-38 26-39q30 1 26 39l-4-16q-22-8-44 0z" fill="#8a6b58" opacity=".6"/>
+  <path d="M38 30Q38 9 61 9t22 22q-6-7-22-6t-23 5z" fill="#2a1d17"/>
+  <path d="M41 43q7-3 13 0M66 43q7-3 13 0" stroke="#3a281e" stroke-width="3" fill="none"/>
+  ${eyes(51,'#6d7a5c',11)}<path d="M60 53l-3 11h6" stroke="#cf967a" fill="none" stroke-width="2"/>
+  <path d="M49 71q11 8 22 0" stroke="#a9555a" stroke-width="3" fill="none" stroke-linecap="round"/>`)}
+function ded(h='280px'){return svg('0 0 140 250',h,`
+  <path d="M118 40v200" stroke="#cfe9ff" stroke-width="8" stroke-linecap="round"/><text x="118" y="42" font-size="40" text-anchor="middle" fill="#fff">❄</text>
+  <path d="M42 90q28-20 56 0l24 145q-52 16-104 0z" fill="#d52b2b"/>
+  <path d="M63 100h14v138H63zM17 225q53 17 106 0l1 14q-54 18-108 0z" fill="#fff"/>
+  <path d="M45 98L18 150l18 9 20-35M95 98l27 40-15 14-22-28" fill="#d52b2b"/>
+  <circle cx="26" cy="158" r="12" fill="#2b6fd6"/><circle cx="117" cy="145" r="12" fill="#2b6fd6"/>
+  <ellipse cx="70" cy="62" rx="27" ry="29" fill="#f6c6a4"/>
+  <path d="M42 70q-6 52 28 86q34-34 28-86q-8 16-28 8q-20 8-28-8z" fill="#fff" stroke="#dbe6f2"/>
+  <path d="M70 72q-12-7-24 8q17 6 24-3q7 9 24 3q-12-15-24-8z" fill="#fff" stroke="#dbe6f2"/>
+  <circle cx="70" cy="68" r="7" fill="#f39b8b"/><circle cx="59" cy="57" r="3.5" fill="#245"/><circle cx="81" cy="57" r="3.5" fill="#245"/>
+  <path d="M50 49q8-8 16-1M74 48q8-7 16 1" stroke="#fff" stroke-width="5" fill="none"/>
+  <path d="M39 44q2-40 31-40t31 40z" fill="#d52b2b"/><rect x="36" y="36" width="68" height="14" rx="7" fill="#fff"/>`)}
+const spruce=(h,balls='')=>svg('0 0 200 240',h,`<rect x="88" y="200" width="24" height="34" fill="#7a4a25"/>
+  <path d="M100 25L155 95H128L172 150H140L190 208H10L60 150H28L72 95H45z" fill="#1f8a4c"/>
+  ${balls}<text x="100" y="40" font-size="44" text-anchor="middle">⭐</text>`);
+const BALLS=[[100,70,'#ff4d4d'],[80,105,'#ffd23f'],[122,115,'#4db8ff'],[65,145,'#ff7ad9'],[110,155,'#ff8c1a'],[145,185,'#b36bff'],[55,190,'#4db8ff'],[100,192,'#ff4d4d']]
+  .map(([x,y,c],i)=>`<circle cx="${x}" cy="${y}" r="10" fill="${c}" stroke="#fff" stroke-width="2"><animate attributeName="opacity" values="1;.55;1" dur="${1+i*.2}s" repeatCount="indefinite"/></circle>`).join('');
+
+/* ---------- каркас ---------- */
+function screen(title,bg,back=home){
+  timers.forEach(clearTimeout);timers=[];stops.forEach(f=>f());stops=[];
+  $('#app').style.background=bg;
+  scr.innerHTML=`<div class="top"><button class="round" id="back" aria-label="Домой">🏠</button><div class="title">${title}</div><div class="stars">⭐<span id="st">${stars}</span></div></div><div class="stage" id="stage"></div>`;
+  $('#back').onclick=()=>{boop();back()};
+  return $('#stage');
+}
+function fly(e,ch){const s=document.createElement('div');s.className='fly';s.textContent=ch;const r=$('#app').getBoundingClientRect();s.style.left=(e.clientX-r.left-17)+'px';s.style.top=(e.clientY-r.top-20)+'px';$('#app').append(s);setTimeout(()=>s.remove(),1000)}
+const PRAISE=[['Умничка, София! Мама тобой гордится!','mom'],['Вот это да! Папина дочка молодец!','dad'],['Ура! Отлично получилось, Софиюшка!','mom'],['Хо-хо-хо! Какая умная девочка!','ded']];
+function win(next){
+  stars++;save();$('#st').textContent=stars;ding();
+  const [t,w]=rnd(PRAISE);say(t,w);
+  const o=document.createElement('div');o.className='abs';o.style.cssText='inset:0;background:#000a;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px';
+  o.innerHTML=`<div style="font-size:70px" class="hop">⭐🎉⭐</div><div class="ask">${t}</div><div class="row hop">${w==='ded'?ded('220px'):w==='dad'?dad('220px'):mom('220px')}${sofia('170px')}</div>`;
+  $('#stage').style.position='relative';scr.append(o);
+  later(()=>{o.remove();next()},3600);
+}
+const ask=(t,w='mom')=>{say(t,w);return`<div class="ask">${t}</div>`};
+function choices(st,items,right,hint,after,cls=''){
+  const r=document.createElement('div');r.className='row';st.append(r);let done=false;
+  mix(items).forEach(it=>{const b=document.createElement('button');b.className='tile pick '+cls;b.innerHTML=it.html;
+    b.onclick=()=>{if(done)return;if(it.id===right){done=true;b.classList.add('hop');after(b)}else{oops();b.classList.remove('wig');void b.offsetWidth;b.classList.add('wig');say(hint,'mom')}};r.append(b)});
+}
+
+/* ---------- старт и главная ---------- */
+function start(){
+  const st=screen('','linear-gradient(#0e1a3d,#2b4a8f)');$('.top').style.visibility='hidden';
+  st.innerHTML=`<div class="title" style="flex:none;font-size:34px">🎄 Новогодняя сказка<br>Софии 🎄</div><div class="row">${mom('230px')}${sofia('180px','pj')}${dad('240px')}</div><button class="big breathe" id="go">ИГРАТЬ ▶</button>`;
+  $('#go').onclick=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}ding();if(!music)toggleMusic();greet()};
+}
+function greet(){
+  const st=screen('Дед Мороз пришёл!','linear-gradient(#14245a,#5d86c9)');
+  const lines=['Хо-хо-хо! Здравствуй, София!','Я Дедушка Мороз! Поздравляю тебя с Новым годом!','Расти здоровой и весёлой. Слушай маму и папу!','Играй, а за звёздочки я подарю тебе подарок!'];
+  st.innerHTML=`<div class="ask" id="t"></div><div class="row breathe">${ded('310px')}${sofia('170px')}</div><button class="big" id="n">▶</button>`;
+  let i=0;const show=()=>{$('#t').textContent=lines[i];say(lines[i],'ded')};show();
+  $('#n').onclick=()=>{boop();++i<lines.length?show():home()};
+}
+const ROOMS=[['🎈','Игровая',balls,'#ffe0b8'],['🧩','Головоломки',puzzles,'#d9f0ff'],['🐰','Лечим зверят',vet,'#e3ffd9'],['🎨','Рисуем',draw,'#ffe0ee'],['⛸️','Каток',rink,'#dff4ff'],['🧹','Уборка',clean,'#fff4bd'],['🎄','Ёлочка',tree,'#d5f5dd'],['📺','Мультики',toons,'#e9dcff'],['👑','Наряды',dress,'#ffd9f3'],['🎁','Подарок',gift,'#ffd5d0']];
+function home(){
+  const st=screen('Привет, София!','linear-gradient(#1b2e6b,#6a8fd0)',start);
+  st.innerHTML=`<div class="menu">${ROOMS.map((r,i)=>`<button class="tile" style="background:${r[3]}" data-i="${i}"><b>${r[0]}</b>${r[1]}</button>`).join('')}</div><div class="row" style="flex-wrap:nowrap"><button class="round" id="mu">${music?'🎵':'🔇'}</button><button class="round" id="vo">${sound?'🔊':'🤫'}</button><button class="round" id="hug">👨‍👩‍👧</button></div>`;
+  st.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{boop();const r=ROOMS[b.dataset.i];say(r[1],'mom');r[2]()});
+  $('#mu').onclick=()=>{toggleMusic();$('#mu').textContent=music?'🎵':'🔇'};
+  $('#vo').onclick=()=>{sound=!sound;if(!sound&&window.speechSynthesis)speechSynthesis.cancel();$('#vo').textContent=sound?'🔊':'🤫'};
+  $('#hug').onclick=family;
+}
+function family(){
+  const st=screen('Наша семья','linear-gradient(#7b2d3a,#e3a35c)');
+  st.innerHTML=ask('Нажми на маму, папу или Софию!')+`<div class="row" style="flex-wrap:nowrap;gap:0"><div id="m">${mom('300px')}</div><div id="s">${sofia('220px')}</div><div id="d">${dad('310px')}</div></div>${spruce('150px',BALLS)}`;
+  const t={m:['Я мама! Очень тебя люблю, доченька!','mom','💖'],d:['Я папа! Ты моя принцесса!','dad','💙'],s:['Я София! Мне два годика!','kid','⭐']};
+  for(const k in t)$('#'+k).onclick=e=>{const el=$('#'+k);el.classList.remove('hop');void el.offsetWidth;el.classList.add('hop');say(t[k][0],t[k][1]);fly(e,t[k][2]);ding()};
+}
+
+/* ---------- игровая: шарики ---------- */
+const COL=[['красный','#ff4a4a'],['жёлтый','#ffd21f'],['синий','#3f8cff'],['зелёный','#3cc45a']];
+function balls(){
+  const st=screen('Игровая комната','linear-gradient(#e8641f,#ffb067)');let need=4,[name,color]=rnd(COL);
+  st.innerHTML=ask(`Лопни ${name} шарик!`)+`<div class="scene" id="pit" style="background:repeating-linear-gradient(90deg,#ffffff55 0 8px,#ffffff18 8px 80px)"></div><div class="row">${sofia('130px')}</div>`;
+  const pit=$('#pit');
+  const add=(c)=>{const b=document.createElement('button');b.className='abs';b.dataset.c=c;b.style.cssText=`width:76px;height:76px;border-radius:50%;border:0;background:radial-gradient(circle at 32% 30%,#fff,${c} 38%);left:${Math.random()*78}%;top:${Math.random()*76}%`;
+    b.animate([{transform:'translateY(0)'},{transform:'translateY(-14px)'}],{duration:900+Math.random()*900,iterations:Infinity,direction:'alternate'});
+    b.onclick=e=>{if(c!==color){boop();b.animate([{scale:1},{scale:1.25},{scale:1}],300);say(`Это ${COL.find(x=>x[1]===c)[0]}. А где ${name}?`);return}
+      fly(e,'✨');tone(700,0,.1,'square');b.remove();if(--need===0)win(balls);else add(color)};pit.append(b)};
+  for(let i=0;i<4;i++)add(color);COL.filter(c=>c[1]!==color).forEach(c=>{add(c[1]);add(c[1])});
+}
+
+/* ---------- головоломки ---------- */
+const shape=(k,c,s=70)=>`<svg width="${s}" height="${s}" viewBox="0 0 100 100" fill="${c}">${{круг:'<circle cx="50" cy="50" r="44"/>',квадрат:'<rect x="10" y="10" width="80" height="80" rx="6"/>',треугольник:'<path d="M50 8L94 88H6z"/>',звёздочку:'<path d="M50 4l13 30 33 3-25 22 8 33-29-18-29 18 8-33L4 37l33-3z"/>',сердечко:'<path d="M50 90C-20 45 20-8 50 28 80-8 120 45 50 90z"/>'}[k]}</svg>`;
+const G={
+ shape(st){const all=['круг','квадрат','треугольник','звёздочку','сердечко'],o=mix(all).slice(0,3),r=rnd(o);
+   st.innerHTML=ask(`Найди ${r==='сердечко'?'сердечко':r}!`)+`<div style="background:#fff;border-radius:24px;padding:16px">${shape(r,'#c9d3e3',130)}</div>`;
+   choices(st,o.map((k,i)=>({id:k,html:shape(k,COL[i][1])})),r,'Посмотри внимательно!',()=>win(puzzles.bind(null,'shape')))},
+ animal(st){const A=[['🐮','Му-у-у! Кто так мычит?'],['🐱','Мяу! Кто так мяукает?'],['🐶','Гав-гав! Кто так лает?'],['🐸','Ква-ква! Кто так квакает?'],['🐷','Хрю-хрю! Кто так хрюкает?']];const o=mix(A).slice(0,3),r=rnd(o);
+   st.innerHTML=ask(r[1])+sofia('180px');choices(st,o.map(a=>({id:a[0],html:a[0]})),r[0],'Нет, это не он. '+r[1],()=>win(puzzles.bind(null,'animal')))},
+ size(st){const e=rnd(['🧸','🎁','⛄','🍊']),big=Math.random()<.5;
+   st.innerHTML=ask(`Где ${big?'большой':'маленький'}?`)+dad('200px');choices(st,[{id:'b',html:`<span style="font-size:78px">${e}</span>`},{id:'s',html:`<span style="font-size:32px">${e}</span>`}],big?'b':'s','Попробуй другой!',()=>win(puzzles.bind(null,'size')))},
+ count(st){const n=1+(Math.random()*3|0),w=['один','два','три'];let k=0;
+   st.innerHTML=ask('Посчитай мандаринки! Нажимай на каждую.')+`<div class="row" id="c"></div>`+mom('220px');
+   for(let i=0;i<n;i++){const b=document.createElement('button');b.className='tile pick';b.textContent='🍊';b.onclick=()=>{if(b.disabled)return;b.disabled=true;b.style.background='#ffd98a';say(w[k],'kid');tone(440+k*110);if(++k===n)later(()=>win(puzzles.bind(null,'count')),900)};$('#c').append(b)}},
+ pair(st){const d=mix(['🎅','⛄','🎁','🦌','🔔','🍭']).slice(0,3);let open=[],left=3,lock=true;
+   st.innerHTML=ask('Запомни и найди две одинаковые!')+`<div class="row" id="c" style="max-width:360px"></div>`;
+   const cards=mix([...d,...d]).map(v=>{const b=document.createElement('button');b.className='tile pick';b.textContent=v;b.dataset.v=v;$('#c').append(b);
+     b.onclick=()=>{if(lock||b.textContent!=='❄️')return;b.textContent=v;boop();open.push(b);if(open.length<2)return;
+       const[a,c]=open;open=[];if(a.dataset.v===c.dataset.v){ding();a.classList.add('hop');c.classList.add('hop');if(!--left)later(()=>win(puzzles.bind(null,'pair')),700)}
+       else{lock=true;later(()=>{a.textContent=c.textContent='❄️';lock=false},1100)}};return b});
+   later(()=>{cards.forEach(c=>c.textContent='❄️');lock=false},3500)}
+};
+function puzzles(kind){
+  const bg='linear-gradient(#2477b8,#8fd0f5)';
+  if(typeof kind==='string'){G[kind](screen('Головоломки',bg,()=>puzzles()));return}
+  const st=screen('Головоломки',bg);
+  st.innerHTML=ask('Выбирай игру!')+`<div class="row">${[['shape','🔺','Фигуры'],['animal','🐮','Кто это?'],['size','🧸','Большой'],['count','🍊','Считаем'],['pair','🃏','Пары']].map(x=>`<button class="tile pick lbl" style="width:130px;height:120px" data-k="${x[0]}"><b>${x[1]}</b>${x[2]}</button>`).join('')}</div>`;
+  st.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{boop();puzzles(b.dataset.k)});
+}
+
+/* ---------- ветклиника ---------- */
+let pet=0;
+function vet(){
+  const st=screen('Лечим зверят','linear-gradient(#2f9e78,#b8ebc9)');
+  const P=[['🐰','Зайка'],['🐻','Мишка'],['🦊','Лисичка'],['🐶','Щенок'],['🐱','Котёнок']][pet++%5];
+  const steps=[['🌡️',`${P[1]} заболел. Измерь температуру!`],['💊','Дай витаминку!'],['🩹','Наклей пластырь на лапку!'],['🫖','Напои тёплым чаем!'],['🤗','А теперь обними!']];
+  if(/Лисичка/.test(P[1]))steps[0][1]='Лисичка заболела. Измерь температуру!';
+  let i=0;
+  st.innerHTML=`<div class="ask" id="t"></div><div style="position:relative;text-align:center"><div id="p" class="breathe" style="font-size:150px;line-height:1.2">${P[0]}</div><div id="f" style="font-size:44px;height:56px">🤒</div></div><div id="c"></div>${sofia('130px')}`;
+  const step=()=>{$('#t').textContent=steps[i][1];say(steps[i][1]);$('#c').innerHTML='';
+    const wrong=mix(['🧦','🥄','🚗','🎩','⚽']).slice(0,2);
+    choices($('#c'),[steps[i][0],...wrong].map(x=>({id:x,html:x})),steps[i][0],steps[i][1],()=>{ding();$('#p').classList.remove('hop');void $('#p').offsetWidth;$('#p').classList.add('hop');$('#f').textContent+=steps[i][0];
+      later(()=>{if(++i<steps.length)step();else{$('#f').textContent='😄💖';win(vet)}},1000)})};
+  step();
+}
+
+/* ---------- рисование ---------- */
+function draw(){
+  const st=screen('Рисуем','linear-gradient(#c2417f,#ffb3d1)');
+  st.innerHTML=`<canvas class="pad" id="cv"></canvas><div class="row" id="pal" style="gap:8px"></div><div class="row" id="tools" style="gap:8px"></div>`;say('Рисуй пальчиком, София!');
+  const cv=$('#cv'),x=cv.getContext('2d');cv.width=cv.clientWidth*2;cv.height=cv.clientHeight*2;x.scale(2,2);x.lineCap=x.lineJoin='round';
+  let color='#ff3b3b',stamp=null,last={},pic=0;
+  const sel=b=>{$('#stage').querySelectorAll('.sw').forEach(s=>s.classList.remove('on'));b.classList.add('on')};
+  const mk=(p,html,bg,fn,l)=>{const b=document.createElement('button');b.className='sw';b.textContent=html;b.ariaLabel=l;if(bg)b.style.background=bg;b.onclick=()=>{boop();fn(b)};$(p).append(b);return b};
+  ['#ff3b3b','#ff9f1a','#ffd91a','#2fbf4b','#2e8bff','#9b51e0','#ff6fb5','#7a4a25'].forEach((c,i)=>{const b=mk('#pal','',c,b=>{color=c;stamp=null;sel(b)},'цвет');if(!i)b.classList.add('on')});
+  ['🎄','⛄','⭐','❄️','🎁','❤️'].forEach(s=>mk('#tools',s,null,b=>{stamp=s;sel(b)},s));
+  const outline=()=>{x.clearRect(0,0,cv.width,cv.height);const W=cv.width/2,H=cv.height/2,cx=W/2;x.strokeStyle='#999';x.lineWidth=4;const c=(a,b,r)=>{x.beginPath();x.arc(a,b,r,0,7);x.stroke()};
+    const k=pic++%3;if(k===1){c(cx,H*.72,H*.2);c(cx,H*.43,H*.13);c(cx,H*.23,H*.09)}
+    if(k===2){x.beginPath();[[0,.1],[.25,.35],[.1,.35],[.34,.62],[.15,.62],[.42,.85],[-.42,.85],[-.15,.62],[-.34,.62],[-.1,.35],[-.25,.35]].forEach(([a,b],i)=>x[i?'lineTo':'moveTo'](cx+a*W,b*H));x.closePath();x.stroke()}};
+  mk('#tools','🖼️',null,outline,'картинка для раскраски');
+  mk('#tools','🗑️',null,()=>x.clearRect(0,0,cv.width,cv.height),'стереть всё');
+  mk('#tools','✅',null,()=>win(draw),'готово');
+  const pos=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+  cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);const p=pos(e);if(stamp){x.font='56px serif';x.textAlign='center';x.textBaseline='middle';x.fillText(stamp,...p);boop();return}last[e.pointerId]=p;x.fillStyle=color;x.beginPath();x.arc(...p,9,0,7);x.fill()};
+  cv.onpointermove=e=>{const a=last[e.pointerId];if(!a)return;const p=pos(e);x.strokeStyle=color;x.lineWidth=18;x.beginPath();x.moveTo(...a);x.lineTo(...p);x.stroke();last[e.pointerId]=p};
+  cv.onpointerup=cv.onpointercancel=e=>delete last[e.pointerId];
+  outline();
+}
+
+/* ---------- каток ---------- */
+function rink(){
+  const st=screen('Каток','linear-gradient(#173a6e,#6fa8d8)');
+  st.innerHTML=ask('Веди пальчиком и собирай снежинки!','dad')+`<div class="scene" id="ice" style="background:radial-gradient(#fff,#bfe4ff);border:8px solid #e8483f"><svg class="abs" id="tr" width="100%" height="100%"><polyline fill="none" stroke="#8fc4e8" stroke-width="3"/></svg><div class="abs" id="me" style="pointer-events:none;width:120px">${sofia('180px','winter',true)}</div></div>`;
+  const ice=$('#ice'),me=$('#me'),line=ice.querySelector('polyline'),W=ice.clientWidth,H=ice.clientHeight;
+  let x=W/2,y=H/2,tx=x,ty=y,pts=[],got=0,raf,flakes=[];
+  const add=()=>{const f=document.createElement('div');f.className='abs';f.textContent='❄️';f.style.fontSize='40px';f.fx=30+Math.random()*(W-60);f.fy=40+Math.random()*(H-80);f.style.left=f.fx-20+'px';f.style.top=f.fy-24+'px';ice.append(f);flakes.push(f)};
+  for(let i=0;i<5;i++)add();
+  const aim=e=>{const r=ice.getBoundingClientRect();tx=e.clientX-r.left;ty=e.clientY-r.top};
+  ice.onpointerdown=ice.onpointermove=aim;
+  let over=false;
+  const run=()=>{const dx=tx-x,dy=ty-y;x+=dx*.05;y+=dy*.05;
+    me.style.transform=`translate(${x-60}px,${y-160}px) rotate(${Math.max(-18,Math.min(18,dx*.12))}deg)`;
+    if(Math.abs(dx)+Math.abs(dy)>4){pts.push(x+','+y);if(pts.length>60)pts.shift();line.setAttribute('points',pts.join(' '))}
+    flakes=flakes.filter(f=>{if(Math.hypot(f.fx-x,f.fy-(y-70))<70){f.classList.add('pop');setTimeout(()=>f.remove(),350);tone(600+got*60,0,.2);got++;return false}return true});
+    if(got>=5&&!over){over=true;win(rink)}raf=requestAnimationFrame(run)};
+  run();stops.push(()=>cancelAnimationFrame(raf));
+}
+
+/* ---------- уборка ---------- */
+function clean(){
+  const st=screen('Уборка','linear-gradient(#b5651d,#ffd9a0)');
+  const T={toy:['🧸','🚗','⚽','🪀','🦄'],book:['📕','📗','📘'],cloth:['🧦','👕','🧢']};
+  const items=[...mix(T.toy).slice(0,3),...mix(T.book).slice(0,2),...mix(T.cloth).slice(0,2)];let left=items.length;
+  st.innerHTML=ask('Поможем маме! Нажимай — всё прыгнет на своё место.')+`<div class="scene" id="room" style="background:#ffffff35"></div><div class="row"><div class="tile pick lbl" id="toy"><b>🧺</b>игрушки</div><div class="tile pick lbl" id="book"><b>📚</b>полка</div><div class="tile pick lbl" id="cloth"><b>🗄️</b>одежда</div></div>`;
+  mix(items).forEach((v,i)=>{const b=document.createElement('button');b.className='abs';b.textContent=v;b.style.cssText=`font-size:58px;background:none;border:0;left:${(i%3)*33+4+Math.random()*7}%;top:${(i/3|0)*31+3+Math.random()*7}%;rotate:${Math.random()*60-30}deg`;
+    b.onclick=()=>{if(b.done)return;b.done=true;const kind=Object.keys(T).find(k=>T[k].includes(v)),box=$('#'+kind),a=b.getBoundingClientRect(),z=box.getBoundingClientRect();
+      say({toy:'В корзинку!',book:'На полочку!',cloth:'В шкаф!'}[kind]);boop();
+      b.animate([{translate:'0 0',scale:1},{translate:`${z.x-a.x+20}px ${z.y-a.y+10}px`,scale:.4}],{duration:700,fill:'forwards'});
+      later(()=>{b.remove();box.classList.remove('wig');void box.offsetWidth;box.classList.add('wig');if(!--left)win(clean)},700)};$('#room').append(b)});
+}
+
+/* ---------- ёлка ---------- */
+function tree(){
+  const st=screen('Наряжаем ёлочку','linear-gradient(#5b1f4a,#c9677a)');
+  st.innerHTML=ask('Выбери игрушку и нажми на ёлочку!','dad')+`<div id="tr" style="position:relative;height:56vh;aspect-ratio:200/240;max-width:100%">${spruce('100%')}</div><div class="row" id="pal" style="gap:8px"></div>`;
+  let cur='🔴',n=0,lit=false;
+  ['🔴','🔵','🟡','🎀','🔔','🍭','🕯️'].forEach((v,i)=>{const b=document.createElement('button');b.className='sw'+(i?'':' on');b.textContent=v;b.onclick=()=>{cur=v;boop();document.querySelectorAll('.sw').forEach(s=>s.classList.remove('on'));b.classList.add('on')};$('#pal').append(b)});
+  const t=$('#tr');t.onpointerdown=e=>{if(lit)return;const r=t.getBoundingClientRect(),s=document.createElement('span');s.textContent=cur;s.className='abs';s.style.cssText=`font-size:30px;left:${e.clientX-r.left-15}px;top:${e.clientY-r.top-18}px;pointer-events:none`;t.append(s);tone(500+n*50);
+    if(++n===8){lit=true;say('Раз, два, три! Ёлочка, гори!','kid');later(()=>{[...t.querySelectorAll('span')].forEach((s,i)=>s.animate([{filter:'brightness(1)'},{filter:'brightness(1.8) drop-shadow(0 0 10px #ff0)'}],{duration:500,delay:i*120,iterations:Infinity,direction:'alternate'}));later(()=>win(tree),3000)},1800)}};
+}
+
+/* ---------- мультики (свои) ---------- */
+const em=(e,x,y,s=60,a='')=>`<div class="abs" data-a="${a}" style="left:${x}%;top:${y}%;font-size:${s}px;line-height:1">${e}</div>`;
+const who=(h,x,a='')=>`<div class="abs" data-a="${a}" style="left:${x}%;bottom:6%">${h}</div>`;
+const TOONS=[
+ ['⛄','Снеговик',()=>[
+  ['Однажды София вышла во двор. А там белый-белый снег!',who(sofia('180px','winter'),10,'walk')],
+  ['Она слепила комочек. Потом ещё один. И ещё!',who(sofia('170px','winter'),5)+em('⚪',52,62,90,'roll')+em('⚪',72,66,70,'roll')],
+  ['Получился весёлый снеговик!',who(sofia('170px','winter'),8,'jump')+em('⛄',55,48,140,'jump')],
+  ['Пришли мама и папа и все вместе станцевали. Конец!',who(mom('200px'),2,'jump')+who(sofia('140px','winter'),32,'jump')+who(dad('210px'),56,'jump')+em('⛄',38,10,80,'spin')]]],
+ ['🦌','Оленёнок',()=>[
+  ['Маленький оленёнок потерял свой колокольчик.',em('🦌',35,45,130,'walk')+em('😢',62,35,50)],
+  ['София пошла искать его в лесу.',em('🌲',5,40,100)+em('🌲',70,35,120)+who(sofia('170px','winter'),35,'walk')],
+  ['Вот же он, под ёлочкой!',em('🌲',40,30,160)+em('🔔',48,72,60,'jump')+who(sofia('160px','winter'),5)],
+  ['Оленёнок обрадовался и покатал Софию по небу. Конец!',em('🌙',70,8,70)+em('🦌',30,45,110,'sky')+who(sofia('110px','winter'),48,'sky')]]],
+ ['🎅','Подарки',()=>[
+  ['Ночью Дед Мороз летел с большим мешком подарков.',em('🌙',8,8,70)+em('🛷',30,30,100,'walk')+em('🎅',42,18,80,'walk')],
+  ['Тихо-тихо он положил подарок под ёлку.',em('🎄',45,30,160)+who(ded('220px'),2)+em('🎁',62,74,60,'jump')],
+  ['А утром София проснулась и увидела подарок!',em('🎄',50,25,140)+who(sofia('180px','pj'),10,'jump')+em('🎁',55,70,80,'jump')],
+  ['Спасибо, Дедушка Мороз! С Новым годом! Конец!',who(mom('190px'),0)+who(sofia('140px','pj'),30,'jump')+who(dad('200px'),52)+em('🎆',35,5,90,'spin')]]]];
+const ANIM={walk:[[{translate:'-60px 0'},{translate:'60px 0'}],2600],jump:[[{translate:'0 0'},{translate:'0 -30px'}],450],spin:[[{rotate:'-25deg'},{rotate:'25deg'}],700],roll:[[{scale:.2,rotate:'0deg'},{scale:1,rotate:'360deg'}],2400],sky:[[{translate:'-50px 0'},{translate:'40px -180px'}],2800]};
+function toons(){
+  const st=screen('Мультики','linear-gradient(#35206b,#8a6cc9)');
+  st.innerHTML=ask('Какой мультик посмотрим?')+`<div class="row">${TOONS.map((t,i)=>`<button class="tile pick lbl" style="width:140px;height:130px" data-i="${i}"><b>${t[0]}</b>${t[1]}</button>`).join('')}</div>`+sofia('190px');
+  st.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{boop();play(TOONS[b.dataset.i])});
+}
+function play(t){
+  const st=screen(t[1],'#111',toons),frames=t[2]();let i=0;
+  st.innerHTML=`<div class="scene" id="tv" style="border:8px solid #444;background:linear-gradient(#1d2f6f 0%,#7fa9e0 72%,#fff 72%)"></div><div class="ask" id="cap"></div>`;
+  const next=()=>{if(i>=frames.length){win(toons);return}const[txt,h]=frames[i++];$('#tv').innerHTML=h;$('#cap').textContent=txt;say(txt);
+    $('#tv').querySelectorAll('[data-a]').forEach(el=>{const a=ANIM[el.dataset.a];if(a)el.animate(a[0],{duration:a[1],iterations:Infinity,direction:'alternate',easing:'ease-in-out'})});later(next,Math.max(6000,txt.length*110))};
+  next();
+}
+
+/* ---------- наряды и подарок ---------- */
+function dress(){
+  const st=screen('Наряды','linear-gradient(#8e3b8a,#f3a6d8)');
+  st.innerHTML=ask('Выбери наряд!')+`<div id="m" class="breathe">${sofia('300px')}</div><div class="row" style="gap:8px">${[['pj','🌸','Пижамка'],['party','🕶️','Принцесса'],['winter','🧣','Зимний'],['snow','❄️','Снегурочка']].map(o=>`<button class="tile" style="width:86px;height:92px;font-size:13px" data-o="${o[0]}"><b>${o[1]}</b>${o[2]}</button>`).join('')}</div>`;
+  st.querySelectorAll('[data-o]').forEach(b=>b.onclick=e=>{outfit=b.dataset.o;save();$('#m').innerHTML=sofia('300px');ding();fly(e,'✨');say('Какая красавица!')});
+}
+function gift(){
+  const st=screen('Подарок','linear-gradient(#9c1f2e,#f07b5a)'),need=5;
+  if(stars<need){st.innerHTML=ask(`Собери ещё звёздочки: ${need-stars}. И я открою мешок!`,'ded')+ded('300px')+`<div style="font-size:40px">${'⭐'.repeat(stars)}${'☆'.repeat(need-stars)}</div>`;return}
+  st.innerHTML=ask('Это тебе, София! Открывай!','ded')+`<div class="row">${ded('230px')}${sofia('160px')}</div><button class="tile pick hop" style="width:150px;height:150px;font-size:100px" id="g">🎁</button>`;
+  $('#g').onclick=e=>{const g=rnd([['🧸','плюшевый мишка'],['🦄','единорожка'],['🎠','карусель'],['🪆','матрёшка'],['🐶','щеночек'],['🎂','вкусный торт'],['🚲','велосипед']]);$('#g').textContent=g[0];$('#g').onclick=null;ding();for(let i=0;i<8;i++)later(()=>fly({clientX:e.clientX+Math.random()*200-100,clientY:e.clientY},rnd(['🎉','✨','⭐'])),i*120);
+    stars-=need;save();$('#st').textContent=stars;say(`Ура! Это ${g[1]}! С Новым годом!`,'ded');st.querySelector('.ask').textContent=`Это ${g[1]}! С Новым годом!`};
+}
+
+/* ---------- снег ---------- */
+(()=>{const c=$('#snow'),x=c.getContext('2d');let W,H;const fit=()=>{W=c.width=c.clientWidth;H=c.height=c.clientHeight};fit();addEventListener('resize',fit);
+  const f=Array.from({length:45},()=>({x:Math.random(),y:Math.random(),r:1+Math.random()*3,s:.0004+Math.random()*.001}));
+  (function run(t){x.clearRect(0,0,W,H);x.fillStyle='#ffffffb0';for(const p of f){p.y=(p.y+p.s)%1;x.beginPath();x.arc(p.x*W+Math.sin(t/900+p.r*9)*8,p.y*H,p.r,0,7);x.fill()}requestAnimationFrame(run)})(0)})();
+if(window.speechSynthesis)speechSynthesis.getVoices();
+start();
+</script>
+</body>
+</html>
