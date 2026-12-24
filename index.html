@@ -95,6 +95,61 @@ canvas.pad{background:#fff;border-radius:22px;border:4px solid #ffd54a;width:100
  *{animation:none!important}
  #snow{display:none}
 }
+/* Winter stage */
+#screen:has(.intro,.studio,.lobby){
+ background:radial-gradient(ellipse at 22% 14%,#00ffe63d,transparent 45%),radial-gradient(ellipse at 88% 65%,#cc60ff66,transparent 48%),linear-gradient(#091447,#2547a1 55%,#7957cd);
+}
+.intro:before,.studio:before,.lobby:before{
+ content:"";position:absolute;inset:-100px -30px;pointer-events:none;
+ background:radial-gradient(circle,#fff9b8 1px,#ffd27755 3px,transparent 9px) 0 0/91px 111px;
+ animation:glimmer 4s alternate infinite;z-index:-1
+}
+.intro,.studio,.lobby{isolation:isolate}
+@keyframes glimmer{to{opacity:.35;transform:translateY(8px)}}
+.intro .title,.top .title{color:#fff6d7;text-shadow:0 2px #ac549d,0 4px #492886,0 7px 11px #151048}
+.intro .row{background:radial-gradient(ellipse 48% 9% at 50% 95%,#ffffff 10%,#b2edff 66%,#7a9af9 75%,transparent 80%);padding-bottom:12px}
+.intro .row svg,.actor svg,#club svg,.tile b{filter:drop-shadow(0 5px 3px #40266944)}
+.intro .row svg{animation:sway 4s ease-in-out infinite alternate;transform-origin:bottom}
+.intro .row svg:nth-child(2){animation-delay:-2s}
+@keyframes sway{from{transform:rotate(-2deg)}to{transform:rotate(2deg)}}
+.big,.soft,#club,.round,.tile,.ask{
+ box-shadow:inset 0 5px 6px #ffffff94,inset 0 -7px 10px #59259924,0 5px #382572,0 10px 14px #13083f44;
+ transition:translate .15s
+}
+.big,.round{background:linear-gradient(#ff8371,#fa3866 55%,#cf1d5c)}
+#club,.soft{background:linear-gradient(#fff3aa,#ffb631)}
+button:active{translate:0 3px}
+#voiceSettings{background:#192964bb;border:2px solid #b1deff;color:white;font-weight:bold;font-size:17px;border-radius:22px;padding:9px 20px;min-height:44px}
+#speaker,#status{display:block;width:100%;max-width:72vw;margin:12px auto 4px;font-size:16px}
+#speaker{height:46px;border-radius:12px}
+.nook{border-color:#ffe7ae;box-shadow:0 6px #b46844,0 10px 19px #10083e88,inset 0 10px 20px #0c104566;background:radial-gradient(ellipse 35% 6% at 50% 93%,#8c77ac66 98%,transparent),radial-gradient(ellipse 78% 32% at 50% 104%,white 75%,#a7dcff 99%,transparent),radial-gradient(circle at 22% 24%,#ffda8788,transparent 22%),linear-gradient(155deg,#232070,#5073de 44%,#4be5ed 70%,#e7fdff)}
+.moon{text-shadow:0 0 10px #ffd484;animation:glimmer 3s infinite alternate}
+.shelf{display:grid;width:100%;grid-template-columns:1fr 1fr;gap:13px 10px}
+.shelf .topic{width:100%;flex-direction:column;font-size:clamp(14px,4.3vw,19px);line-height:1.1;gap:4px;min-height:clamp(80px,14vh,126px);padding:6px;background:linear-gradient(155deg,#fffbea,var(--paint))}
+.shelf b{font-size:clamp(30px,5.7vh,55px)}
+.shelf .topic:nth-child(odd){--paint:#ffb681}
+.shelf .topic:nth-child(even){--paint:#89e3ff}
+.shelf .topic:nth-child(3),.shelf .topic:nth-child(6){--paint:#9af5c1}
+.reveal,.placed{animation:land .55s ease-out}
+@keyframes land{0%{transform:translateY(-40%) scale(.5)}75%{transform:scale(1.08)}}
+.build{height:min(48vh,390px);border-radius:36px;place-items:center}
+#part{width:130px;height:clamp(86px,16vh,144px);font-size:62px;background:#b0e7ff}
+#friend{height:90%;aspect-ratio:3/5;position:relative;z-index:1}
+#friend>*{position:absolute;display:none}
+#friend .placed{display:block}
+.ball{border-radius:50%;background:radial-gradient(circle at 33% 25%,white 21%,#dbf6ff 49%,#80b4ef 80%,#494da0);box-shadow:0 5px 8px #1025684d}
+.base{bottom:0;width:88%;height:53%;left:6%}
+.head{bottom:43%;width:70%;height:42%;left:15%}
+.head i,.head em{position:absolute;top:35%;left:27%;width:10%;height:12%;border-radius:50%;background:#212041}
+.head i+i{left:63%}
+.head em{top:55%;left:35%;width:30%;height:18%;background:none;border-bottom:4px solid #212041}
+.nose{left:48%;top:35%;width:30%;height:6%;background:linear-gradient(#ffcc59,#ee5314);clip-path:polygon(0 0,100% 50%,0 100%);border-radius:30%}
+.wrap,.wrap:after{background:repeating-linear-gradient(110deg,#c20b51,#ff4569 15px,#ffe682 16px,#ffe682 22px);border-radius:24px;box-shadow:0 4px 5px #562e5955}
+.wrap{bottom:43%;left:15%;width:70%;height:9%}
+.wrap:after{content:"";position:absolute;right:10%;top:45%;width:25%;height:240%}
+.hat{left:25%;width:50%;height:21%;border-radius:20% 20% 0 0;background:linear-gradient(100deg,#222254,#5960b6,#181739);border-bottom:9px solid #fd4963}
+.hat:after{content:"";position:absolute;bottom:-16px;left:-25%;width:150%;height:10px;background:#252454;border-radius:9px}
+@media(max-height:660px){.intro .row svg{max-height:27vh}.intro #go{font-size:24px;padding:12px 30px}.studio .nook:not(.build){height:25vh}}
 </style>
 </head>
 <body>
@@ -118,13 +173,57 @@ function tone(f,t=0,d=.25,type='triangle',v=.14){
 const ding=()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.09));
 const boop=()=>tone(300+Math.random()*500,0,.14,'sine',.2);
 const oops=()=>tone(220,0,.25,'sine',.12);
-function say(text,who){
-  if(!sound||!window.speechSynthesis)return;
-  speechSynthesis.cancel();
-  const u=new SpeechSynthesisUtterance(text);u.lang='ru-RU';
-  const v=speechSynthesis.getVoices().find(v=>v.lang.startsWith('ru'));if(v)u.voice=v;
-  u.rate=.9;u.pitch=who==='ded'?.55:who==='dad'?.8:who==='kid'?1.6:1.2;
-  speechSynthesis.speak(u);
+const synth=window.speechSynthesis;
+let preferredVoice='';
+try{preferredVoice=localStorage.getItem('sofiaVoice')||''}catch{}
+function russianVoices(){
+ const score=v=>/premium|enhanced|natural|neural|улучш|высокого качества/i.test(v.name)?3:v.default?2:1;
+ return (synth?.getVoices()||[]).filter(v=>/^ru([-_]|$)/i.test(v.lang)).sort((a,b)=>score(b)-score(a));
+}
+function say(text){
+ if(!sound||!synth)return;
+ synth.cancel();
+ const list=russianVoices();
+ const voice=list.find(v=>v.voiceURI===preferredVoice)||list[0];
+ // Keep natural intonation. Avoid reading out icons and stretched animal sounds.
+ const line=text.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu,'')
+   .replace(/Му-у/g,'Му').replace(/Софиюшка/g,'София').replace(/Алексеевка/g,'Алексе́евка')
+   .replace(/Алексеевку/g,'Алексе́евку').replace(/Софи([яию])/g,'Софи́$1')
+   .replace(/Стасик/g,'Ста́сик').replace(/Насыпь муку/g,'Добавь муку́').trim();
+ if(!line)return;
+ const u=new SpeechSynthesisUtterance(line);
+ u.lang='ru-RU';
+ if(voice)u.voice=voice;
+ u.rate=.92;
+ u.pitch=1;
+ synth.speak(u);
+}
+function voicePanel(){
+ const st=screen('Русский голос',winterSky,start);
+ st.innerHTML=nook()+`<div class="ask"><label for="speaker">Голос на устройстве</label>
+ <select id="speaker"></select><small id="status"></small></div>
+ <button class="soft" id="listen">🔊 Послушать</button><button class="big" id="return">Готово</button>`;
+ const select=$('#speaker');
+ function refresh(){
+   const list=russianVoices();
+   select.replaceChildren(new Option('Автоматически',''),...list.map(v=>new Option(v.name,v.voiceURI)));
+   select.value=list.some(v=>v.voiceURI===preferredVoice)?preferredVoice:'';
+   $('#status').textContent=list.length?'Выбор сохранится на этом устройстве.':'Русские голоса не найдены в списке. Проверьте настройки синтеза речи на устройстве.';
+   $('#listen').disabled=!synth;
+ }
+ refresh();
+ synth?.addEventListener('voiceschanged',refresh);
+ stops.push(()=>synth?.removeEventListener('voiceschanged',refresh));
+ select.onchange=()=>{
+   preferredVoice=select.value;
+   try{localStorage.setItem('sofiaVoice',preferredVoice)}catch{}
+ };
+ $('#listen').onclick=$('.actor').onclick=()=>{
+   sound=true;
+   moveCat('jump');
+   say('Привет, София! Я кот Стасик. Смотри, как я прыгаю! Давай играть вместе!');
+ };
+ $('#return').onclick=start;
 }
 /* «В лесу родилась ёлочка» (Л. Бекман, 1905) */
 const NOTE={C:262,D:294,E:330,F:349,G:392,A:440,H:494,c:523,d:587};
@@ -249,7 +348,9 @@ function start(){
   const st=screen('','linear-gradient(#0e1a3d,#2b4a8f)');$('.top').style.display='none';st.classList.add('intro');
   st.innerHTML=`<div class="title" style="flex:none;font-size:34px">🎄 Новогодняя сказка<br>Софии 🎄</div><div class="row">${mom('230px')}${sofia('180px','pj')}${dad('240px')}</div><button class="big breathe" id="go">ИГРАТЬ ▶</button>`;
   clubButton(st);
-  $('#go').onclick=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}ding();if(!music)toggleMusic();greet()};
+  st.insertAdjacentHTML('beforeend','<button id="voiceSettings">🎙 Голос</button>');
+  $('#voiceSettings').onclick=voicePanel;
+  $('#go').onclick=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}ding();greet()};
 }
 function greet(){
   const st=screen('Дед Мороз пришёл!','linear-gradient(#14245a,#5d86c9)');
@@ -473,14 +574,15 @@ const dog=(h='180px')=>svg('0 0 200 180',h,`
   <ellipse cx="66" cy="94" rx="24" ry="20" fill="#3a2a1e"/><ellipse cx="66" cy="85" rx="9" ry="6" fill="#111"/>
   <circle cx="49" cy="68" r="6" fill="#2a1a0e"/><circle cx="83" cy="68" r="6" fill="#2a1a0e"/><circle cx="51" cy="66" r="2" fill="#fff"/><circle cx="85" cy="66" r="2" fill="#fff"/>
   <path d="M56 100q10 8 20 0" stroke="#111" stroke-width="2" fill="none"/><path d="M60 103q6 24 13 0z" fill="#ff7b8a"/>`);
-const cat=(c,h='100px')=>svg('0 0 100 100',h,`<path class="kitten-tail" d="M70 85q30 0 22-35" stroke="${c}" stroke-width="10" fill="none" stroke-linecap="round"/>
-  <ellipse cx="50" cy="76" rx="28" ry="22" fill="${c}"/><path d="M22 34L22 4l22 18zM78 34L78 4 56 22z" fill="${c}"/><circle cx="50" cy="42" r="30" fill="${c}"/>
+let furId=0;
+const cat=(c,h='100px')=>svg('0 0 100 100',h,`<defs><radialGradient id="fur${++furId}" cx="36%" cy="25%" r="79%"><stop stop-color="${c}"/><stop offset=".65" stop-color="${c}"/><stop offset="1" stop-color="#512541"/></radialGradient></defs><path class="kitten-tail" d="M70 85q30 0 22-35" stroke="${c}" stroke-width="10" fill="none" stroke-linecap="round"/>
+  <ellipse cx="50" cy="76" rx="28" ry="22" fill="url(#fur${furId})"/><path d="M22 34L22 4l22 18zM78 34L78 4 56 22z" fill="url(#fur${furId})"/><circle cx="50" cy="42" r="30" fill="url(#fur${furId})"/>
   <path fill="#ffb39c" d="M26 25V12l10 10M74 25V12L64 22"/>
   <path fill="#fff2d9" d="M32 95q18-47 36 0z"/><ellipse cx="50" cy="54" rx="15" ry="10" fill="#fff2d9"/>
   <path stroke="#a64c25" stroke-width="3" stroke-linecap="round" d="M43 16l2 7m5-8v10m7-9-2 7"/>
   <path stroke="#cc3644" stroke-width="5" stroke-linecap="round" d="M32 68q18 6 36 0"/><circle cx="50" cy="74" r="5" fill="#ffdc53"/>
   <circle cx="39" cy="39" r="6" fill="#d7f25a"/><circle cx="61" cy="39" r="6" fill="#d7f25a"/><ellipse cx="39" cy="39" rx="2" ry="5"/><ellipse cx="61" cy="39" rx="2" ry="5"/>
-  <path d="M46 50h8l-4 5z" fill="#ff8fa3"/><path d="M50 55q-5 6-9 1M50 55q5 6 9 1M34 52L14 49M34 57l-19 4M66 52l20-3M66 57l19 4" stroke="#444" stroke-width="1.5" fill="none"/>`);
+  <circle cx="38" cy="37" r="1.5" fill="white"/><circle cx="60" cy="37" r="1.5" fill="white"/><path d="M46 50h8l-4 5z" fill="#ff8fa3"/><path d="M50 55q-5 6-9 1M50 55q5 6 9 1M34 52L14 49M34 57l-19 4M66 52l20-3M66 57l19 4" stroke="#444" stroke-width="1.5" fill="none"/>`);
 
 const winterSky='linear-gradient(#162452,#425594 60%,#917cb2)';
 const stasik=()=>cat('#e8913a','100%');
@@ -500,13 +602,97 @@ function clubButton(st){
  b.onclick=club;
  st.append(b);
 }
-const topics=['Кто как говорит?','Большой и маленький','Что делает кот?'];
+// Two hiding places, one visible clue. The child decides when to hide the toy.
+function hideToy(){
+ const st=screen('Прятки',winterSky,club);
+ st.classList.add('studio');
+ const toys=mix([['🧸','мишка'],['🐰','зайка'],['🐥','цыплёнок']]);
+ let i=0;
+ function round(){
+   const [icon,name]=toys[i],side=Math.random()<.5?0:1;
+   st.innerHTML=nook()+ask('Вот '+name+'! Запомни, где он.')+'<div class="lesson"></div><button class="soft" id="hide">Спрятать</button>';
+   const boxes=[0,1].map(n=>{
+     const b=document.createElement('button');
+     b.className='tile box';
+     b.innerHTML='<b>'+(n===side?icon:'')+'</b>';
+     b.disabled=true;
+     b.setAttribute('aria-label',n?'Справа':'Слева');
+     $('.lesson').append(b);
+     return b;
+   });
+   const button=$('#hide');
+   $('.actor').onclick=()=>say($('.ask').textContent);
+   button.onclick=()=>{
+     $('.ask').textContent='Где '+name+'?';
+     say($('.ask').textContent);
+     button.disabled=true;
+     button.style.visibility='hidden';
+     boxes.forEach((b,n)=>{
+       b.disabled=false;
+       b.innerHTML='<b>🎁</b>';
+       b.onclick=()=>{
+         if(n!==side){
+           b.innerHTML='<b>❄️</b>';
+           b.disabled=true;
+           boxes[side].classList.add('hint');
+           say('Здесь снежинка. А где '+name+'?');
+           return;
+         }
+         boxes.forEach(x=>x.disabled=true);
+         b.innerHTML='<b class="reveal">'+icon+'</b>';
+         b.classList.add('yes');
+         $('.ask').textContent='Ку-ку! Вот '+name+'!';
+         say($('.ask').textContent);
+         moveCat('jump');
+         button.disabled=false;
+         button.style.visibility='';
+         button.textContent=i===2?'Готово ⭐':'Дальше ▶';
+         button.onclick=()=>++i===3?win(club):round();
+       };
+     });
+   };
+ }
+ round();
+}
+function snowFriend(){
+ const st=screen('Слепим снеговика',winterSky,club);
+ st.classList.add('studio');
+ const parts=[['⚪','Сделай большой снежок.','Большой снежок!'],['⚪','Теперь маленький снежок.','Вот голова!'],['🥕','Добавь нос.','Нос из морковки!'],['🧣','Завяжи шарф.','Тёплый шарф!'],['🎩','Надень шляпу.','Снеговик готов!']];
+ st.innerHTML=`<div class="nook build"><div id="friend"><div class="ball base"></div><div class="ball head"><i></i><i></i><em></em></div><div class="nose"></div><div class="wrap"></div><div class="hat"></div></div></div>
+ <button class="ask" id="repeat"></button><button class="tile" id="part"></button>`;
+ const piece=$('#part'),label=$('#repeat'),friend=$('#friend');
+ let i=0;
+ function step(){
+   label.textContent=parts[i][1];
+   piece.textContent=parts[i][0];
+   piece.setAttribute('aria-label',label.textContent);
+ }
+ step();
+ label.onclick=()=>say(label.textContent);
+ label.onclick();
+ piece.onclick=()=>{
+   friend.children[i].classList.add('placed');
+   const praise=parts[i][2];
+   if(++i===parts.length){
+     label.textContent=praise;
+     piece.textContent='⭐';
+     piece.setAttribute('aria-label','Готово');
+     friend.classList.add('hop');
+     piece.onclick=()=>win(club);
+     say(praise);
+   }else{
+     step();
+     say(praise+' '+label.textContent);
+   }
+ };
+}
+const topics=['Кто как говорит?','Большой и маленький','Что делает кот?','Прятки','Снеговик','Что нужно?'];
 function club(){
  const st=screen('Кот Стасик',winterSky);
  st.classList.add('studio');
- st.innerHTML=nook()+topics.map((title,i)=>`<button class="tile topic"><b>${['🐮','⚽','🐾'][i]}</b>${title}</button>`).join('');
+ st.innerHTML=nook()+'<div class="shelf">'+topics.map((title,i)=>`<button class="tile topic"><b>${['🐮','⚽','🐾','🎁','⛄','🪥'][i]}</b>${title}</button>`).join('')+'</div>';
  $('.actor').onclick=()=>{moveCat('jump');say('Мяу! Я Стасик!')};
- st.querySelectorAll('.topic').forEach((b,i)=>b.onclick=()=>lesson(i));
+ st.querySelectorAll('.topic').forEach((b,i)=>b.onclick=i===3?hideToy:i===4?snowFriend:()=>lesson(i));
  say('Мяу! Давай играть!');
 }
 const voices=[
@@ -522,7 +708,17 @@ function lesson(mode){
  let round=0;
  function show(){
    let prompt,answer,options=[],motion='jump';
-   if(mode===0){
+   if(mode===5){
+     const tools=[
+       ['Чем чистим зубки?','Зубки чистим щёткой!','🪥','Щётка','🧤','Варежки'],
+       ['Чем едим кашу?','Кашу едим ложкой!','🥄','Ложка','🧦','Носки'],
+       ['Что наденем на ножки?','На ножки наденем носки!','🧦','Носки','🧢','Кепка']
+     ];
+     const [question,phrase,a,x,b,y]=tools[round];
+     prompt=question;
+     answer=phrase;
+     options=[[a,x],[b,y]];
+   }else if(mode===0){
      const [icon,name,call]=animals[round];
      prompt='Кто говорит «'+call+'»?';
      answer=name+'! '+call+'!';
