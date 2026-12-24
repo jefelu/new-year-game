@@ -38,6 +38,63 @@ canvas.pad{background:#fff;border-radius:22px;border:4px solid #ffd54a;width:100
 @keyframes fly{to{transform:translateY(-120px) scale(1.5);opacity:0}}
 .scene{position:relative;width:100%;flex:1;min-height:0;border-radius:24px;overflow:hidden;touch-action:none}
 .abs{position:absolute}
+#club,.soft{background:#ffda82;color:#532e28;border:3px solid white;border-radius:24px;font-weight:850;font-size:20px;min-height:58px;padding:6px 18px;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 4px #925040}
+#club{width:95%;background:linear-gradient(110deg,#fff3c8,#ffc66e)}
+#club svg{margin-top:-12px}
+#stage.lobby{gap:clamp(7px,1.6vh,16px)}
+.lobby .menu{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:9px}
+.lobby .tile{border-radius:21px;font-size:clamp(14px,4vw,19px);color:#323557}
+.lobby .tile b{font-size:clamp(28px,5.6vh,50px)}
+.lobby #trip{font-size:17px;padding:10px 8px}
+.intro .row{flex-wrap:nowrap;width:100%}
+.intro .row svg{max-width:31%;max-height:34vh}
+.intro .title{font-size:clamp(25px,7vw,36px)!important}
+.kitten-tail{transform-origin:70px 85px;animation:tail 2.2s ease-in-out infinite alternate}
+@keyframes tail{to{transform:rotate(-22deg)}}
+.nook{width:100%;position:relative;display:grid;place-items:end center;height:clamp(115px,29vh,300px);border-radius:38% 38% 26px 26px;border:5px solid #ffefc4;background:radial-gradient(ellipse 35% 6% at 50% 93%,#8c77ac66 98%,transparent),radial-gradient(ellipse 78% 32% at 50% 104%,#fff 99%,transparent),linear-gradient(#517ac3,#c6efff);overflow:hidden}
+.nook:before,.nook:after{content:'🌲';position:absolute;bottom:9%;left:1%;font-size:min(18vw,10vh);filter:drop-shadow(0 -4px white)}
+.nook:after{left:auto;right:2%;font-size:min(14vw,8vh)}
+.actor{position:absolute;bottom:6%;height:71%;z-index:1;background:none;border:0;transform-origin:bottom}
+.actor svg{display:block}
+.moon{position:absolute;top:11%;left:18%;color:#fff4aa;font-size:30px}
+.moves.jump{animation:leap .85s ease-in-out 2}
+.moves.walk{animation:walk 2s ease-in-out}
+.moves.sleep{animation:nap 3s ease-in-out}
+.moves.sleep:after{content:'Z z z';position:absolute;right:0;top:0;font-size:20px;color:#28365e}
+@keyframes leap{50%{transform:translateY(-30%)}}
+@keyframes walk{30%{transform:translateX(-35%) rotate(-8deg)}70%{transform:translateX(35%) rotate(8deg)}}
+@keyframes nap{25%,75%{transform:scaleY(.65) rotate(10deg)}}
+.lesson{width:100%;display:flex;gap:14px;justify-content:center}
+.lesson .tile{width:46%;height:min(23vh,180px);background:#fff5da;color:#353457;font-size:19px}
+.lesson b{font-size:min(18vw,10vh)}
+.lesson .small{font-size:min(8vw,4.5vh)}
+.lesson .small,.lesson b{display:grid;place-items:center;height:13vh}
+.lesson .hint{border-color:#ffcb54;background:#fff}
+.lesson .yes{background:#c2f8d6;border-color:#74dca9}
+.lesson .tile:disabled{opacity:1;color:#353457}
+#repeat{border:0;min-height:64px;white-space:pre-line}
+#next{min-width:160px}
+#next:disabled{visibility:hidden}
+.topic{width:94%;flex-direction:row;gap:12px;font-size:21px;min-height:clamp(62px,11vh,102px);color:#333550}
+.topic:nth-child(3){background:#ffe4b7}
+.topic:nth-child(4){background:#c8f6ea}
+@media(max-height:620px){
+ .lobby .tile{flex-direction:row;gap:4px;font-size:13px}
+ .lobby .tile b{font-size:24px}
+ .lobby .round{height:48px;width:48px}
+ .lobby #trip{padding:6px;font-size:15px}
+ .stage{gap:8px}
+ #repeat{font-size:18px}
+}
+@media(max-height:510px){
+ #app{touch-action:pan-y}
+ #screen{overflow-y:auto}
+ .lobby,.intro,.studio{flex:none;min-height:470px}
+}
+@media(prefers-reduced-motion:reduce){
+ *{animation:none!important}
+ #snow{display:none}
+}
 </style>
 </head>
 <body>
@@ -163,6 +220,7 @@ const BALLS=[[100,70,'#ff4d4d'],[80,105,'#ffd23f'],[122,115,'#4db8ff'],[65,145,'
 
 /* ---------- каркас ---------- */
 function screen(title,bg,back=home){
+  window.speechSynthesis?.cancel();
   timers.forEach(clearTimeout);timers=[];stops.forEach(f=>f());stops=[];
   $('#app').style.background=bg;
   scr.innerHTML=`<div class="top"><button class="round" id="back" aria-label="Домой">🏠</button><div class="title">${title}</div><div class="stars">⭐<span id="st">${stars}</span></div></div><div class="stage" id="stage"></div>`;
@@ -188,8 +246,9 @@ function choices(st,items,right,hint,after,cls=''){
 
 /* ---------- старт и главная ---------- */
 function start(){
-  const st=screen('','linear-gradient(#0e1a3d,#2b4a8f)');$('.top').style.visibility='hidden';
+  const st=screen('','linear-gradient(#0e1a3d,#2b4a8f)');$('.top').style.display='none';st.classList.add('intro');
   st.innerHTML=`<div class="title" style="flex:none;font-size:34px">🎄 Новогодняя сказка<br>Софии 🎄</div><div class="row">${mom('230px')}${sofia('180px','pj')}${dad('240px')}</div><button class="big breathe" id="go">ИГРАТЬ ▶</button>`;
+  clubButton(st);
   $('#go').onclick=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}ding();if(!music)toggleMusic();greet()};
 }
 function greet(){
@@ -200,9 +259,13 @@ function greet(){
   $('#n').onclick=()=>{boop();++i<lines.length?show():home()};
 }
 const ROOMS=[['🎈','Игровая',balls,'#ffe0b8'],['🧩','Головоломки',puzzles,'#d9f0ff'],['🐰','Лечим зверят',vet,'#e3ffd9'],['🎨','Рисуем',draw,'#ffe0ee'],['⛸️','Каток',rink,'#dff4ff'],['🧹','Уборка',clean,'#fff4bd'],['🎄','Ёлочка',tree,'#d5f5dd'],['📺','Мультики',toons,'#e9dcff'],['👑','Наряды',dress,'#ffd9f3'],['🎁','Подарок',gift,'#ffd5d0'],['🎹','Музыка',piano,'#e0e0ff'],['🍪','Кухня',kitchen,'#ffe6c7']];
+let roomPage=0;
 function home(){
   const st=screen('Привет, София!','linear-gradient(#1b2e6b,#6a8fd0)',start);
-  st.innerHTML=`<button class="big" id="trip" style="font-size:21px;padding:10px 14px;flex:none">✈️ К бабушке в Алексеевку!</button><div class="menu">${ROOMS.map((r,i)=>`<button class="tile" style="background:${r[3]}" data-i="${i}"><b>${r[0]}</b>${r[1]}</button>`).join('')}</div><div class="row" style="flex-wrap:nowrap"><button class="round" id="mu">${music?'🎵':'🔇'}</button><button class="round" id="vo">${sound?'🔊':'🤫'}</button><button class="round" id="hug">👨‍👩‍👧</button></div>`;
+  st.classList.add('lobby');
+  clubButton(st);
+  st.insertAdjacentHTML('beforeend',`<button class="big" id="trip">✈️ К бабушке в Алексеевку!</button><div class="menu">${ROOMS.slice(roomPage*6,roomPage*6+6).map((r,i)=>`<button class="tile" style="background:${r[3]}" data-i="${i+roomPage*6}"><b>${r[0]}</b>${r[1]}</button>`).join('')}</div><div class="row" style="flex-wrap:nowrap"><button class="soft" id="more">${roomPage?"◀ Назад":"Ещё ▶"}</button><button class="round" id="mu">${music?'🎵':'🔇'}</button><button class="round" id="vo">${sound?'🔊':'🤫'}</button><button class="round" id="hug">👨‍👩‍👧</button></div>`);
+  $("#more").onclick=()=>{roomPage=1-roomPage;home()};
   st.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{boop();const r=ROOMS[b.dataset.i];say(r[1],'mom');r[2]()});
   $('#trip').onclick=()=>{boop();trip()};
   $('#mu').onclick=()=>{toggleMusic();$('#mu').textContent=music?'🎵':'🔇'};
@@ -361,7 +424,7 @@ const TOONS=[
 const ANIM={walk:[[{translate:'-60px 0'},{translate:'60px 0'}],2600],jump:[[{translate:'0 0'},{translate:'0 -30px'}],450],spin:[[{rotate:'-25deg'},{rotate:'25deg'}],700],roll:[[{scale:.2,rotate:'0deg'},{scale:1,rotate:'360deg'}],2400],sky:[[{translate:'-50px 0'},{translate:'40px -180px'}],2800]};
 function toons(){
   const st=screen('Мультики','linear-gradient(#35206b,#8a6cc9)');
-  st.innerHTML=ask('Какой мультик посмотрим?')+`<div class="row">${TOONS.map((t,i)=>`<button class="tile pick lbl" style="width:140px;height:130px" data-i="${i}"><b>${t[0]}</b>${t[1]}</button>`).join('')}</div>`+sofia('190px');
+  st.innerHTML=ask('Какой мультик посмотрим?')+`<div class="row">${TOONS.map((t,i)=>`<button class="tile pick lbl" style="width:140px;height:130px" data-i="${i+roomPage*6}"><b>${t[0]}</b>${t[1]}</button>`).join('')}</div>`+sofia('190px');
   st.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{boop();play(TOONS[b.dataset.i])});
 }
 function play(t){
@@ -410,10 +473,119 @@ const dog=(h='180px')=>svg('0 0 200 180',h,`
   <ellipse cx="66" cy="94" rx="24" ry="20" fill="#3a2a1e"/><ellipse cx="66" cy="85" rx="9" ry="6" fill="#111"/>
   <circle cx="49" cy="68" r="6" fill="#2a1a0e"/><circle cx="83" cy="68" r="6" fill="#2a1a0e"/><circle cx="51" cy="66" r="2" fill="#fff"/><circle cx="85" cy="66" r="2" fill="#fff"/>
   <path d="M56 100q10 8 20 0" stroke="#111" stroke-width="2" fill="none"/><path d="M60 103q6 24 13 0z" fill="#ff7b8a"/>`);
-const cat=(c,h='100px')=>svg('0 0 100 100',h,`<path d="M70 85q30 0 22-35" stroke="${c}" stroke-width="10" fill="none" stroke-linecap="round"/>
+const cat=(c,h='100px')=>svg('0 0 100 100',h,`<path class="kitten-tail" d="M70 85q30 0 22-35" stroke="${c}" stroke-width="10" fill="none" stroke-linecap="round"/>
   <ellipse cx="50" cy="76" rx="28" ry="22" fill="${c}"/><path d="M22 34L22 4l22 18zM78 34L78 4 56 22z" fill="${c}"/><circle cx="50" cy="42" r="30" fill="${c}"/>
+  <path fill="#ffb39c" d="M26 25V12l10 10M74 25V12L64 22"/>
+  <path fill="#fff2d9" d="M32 95q18-47 36 0z"/><ellipse cx="50" cy="54" rx="15" ry="10" fill="#fff2d9"/>
+  <path stroke="#a64c25" stroke-width="3" stroke-linecap="round" d="M43 16l2 7m5-8v10m7-9-2 7"/>
+  <path stroke="#cc3644" stroke-width="5" stroke-linecap="round" d="M32 68q18 6 36 0"/><circle cx="50" cy="74" r="5" fill="#ffdc53"/>
   <circle cx="39" cy="39" r="6" fill="#d7f25a"/><circle cx="61" cy="39" r="6" fill="#d7f25a"/><ellipse cx="39" cy="39" rx="2" ry="5"/><ellipse cx="61" cy="39" rx="2" ry="5"/>
   <path d="M46 50h8l-4 5z" fill="#ff8fa3"/><path d="M50 55q-5 6-9 1M50 55q5 6 9 1M34 52L14 49M34 57l-19 4M66 52l20-3M66 57l19 4" stroke="#444" stroke-width="1.5" fill="none"/>`);
+
+const winterSky='linear-gradient(#162452,#425594 60%,#917cb2)';
+const stasik=()=>cat('#e8913a','100%');
+function nook(){
+ return `<div class="nook"><span class="moon">☾ ✧</span><button class="actor" aria-label="Стасик">${stasik()}</button></div>`;
+}
+function moveCat(action){
+ const actor=$('.actor');
+ actor.className='actor';
+ void actor.offsetWidth;
+ actor.classList.add('moves',action);
+}
+function clubButton(st){
+ const b=document.createElement('button');
+ b.id='club';
+ b.innerHTML=cat('#e8913a','58px')+'Игры со Стасиком';
+ b.onclick=club;
+ st.append(b);
+}
+const topics=['Кто как говорит?','Большой и маленький','Что делает кот?'];
+function club(){
+ const st=screen('Кот Стасик',winterSky);
+ st.classList.add('studio');
+ st.innerHTML=nook()+topics.map((title,i)=>`<button class="tile topic"><b>${['🐮','⚽','🐾'][i]}</b>${title}</button>`).join('');
+ $('.actor').onclick=()=>{moveCat('jump');say('Мяу! Я Стасик!')};
+ st.querySelectorAll('.topic').forEach((b,i)=>b.onclick=()=>lesson(i));
+ say('Мяу! Давай играть!');
+}
+const voices=[
+ ['🐮','Корова','Му-у'],['🐱','Кошка','Мяу'],['🐶','Собака','Гав-гав'],
+ ['🐥','Цыплёнок','Пи-пи'],['🐸','Лягушка','Ква-ква'],['🦆','Утка','Кря-кря']
+];
+const actions=[['jump','Прыг-скок!','Кот прыгает.'],['sleep','Баю-бай.','Кот спит.'],['walk','Топ-топ!','Кот идёт.']];
+function lesson(mode){
+ const st=screen(topics[mode],winterSky,club);
+ st.classList.add('studio');
+ const animals=mix(voices);
+ const objects=mix([['⚽','мяч'],['🏠','дом'],['🍄','гриб']]);
+ let round=0;
+ function show(){
+   let prompt,answer,options=[],motion='jump';
+   if(mode===0){
+     const [icon,name,call]=animals[round];
+     prompt='Кто говорит «'+call+'»?';
+     answer=name+'! '+call+'!';
+     options=[ [icon,name],animals[round+3] ];
+   }else if(mode===1){
+     const [icon,name]=objects[round];
+     const big=round!==1;
+     answer=(big?'Большой ':'Маленький ')+name+'!';
+     prompt='Где '+answer.toLowerCase().replace('!','?');
+     options=[[icon,'',!big],[icon,'',big]];
+   }else{
+     const [action,soundWord,phrase]=actions[round];
+     motion=action;
+     prompt=soundWord+' '+phrase;
+     answer=phrase+' '+soundWord;
+   }
+   st.innerHTML=nook()+`<button class="ask" id="repeat" aria-live="polite"></button>
+     <div class="lesson"></div><button class="soft" id="next" disabled>${round===2?'Готово ⭐':'Дальше ▶'}</button>`;
+   const repeat=$('#repeat'),next=$('#next');
+   function speak(line){
+     repeat.textContent=(sound?"🔊 ":"")+line;
+     say(line,'mom');
+   }
+   function replay(){
+     if(mode===2 || !next.disabled)moveCat(motion);
+     speak(next.disabled?prompt:answer);
+   }
+   repeat.onclick=replay;
+   function success(){
+     moveCat(motion);
+     speak(answer);
+     next.disabled=false;
+   }
+   if(mode===2){
+     $('.actor').onclick=success;
+     $('.lesson').innerHTML='<button class="soft">🐾 Ещё раз</button>';
+     $('.lesson button').onclick=success;
+     success();
+   }else{
+     $('.actor').onclick=replay;
+     const buttons=options.map(([icon,label,small])=>{
+       const b=document.createElement('button');
+       b.className='tile';
+       b.innerHTML=`<b class="${small?'small':''}">${icon}</b>${label}`;
+       b.setAttribute('aria-label',label||(small?'Маленький':'Большой'));
+       return b;
+     });
+     mix(buttons).forEach(b=>$('.lesson').append(b));
+     buttons[1].onclick=()=>{
+       buttons[0].classList.add('hint');
+       say((mode===0?options[1][1]+'. ':'')+prompt);
+     };
+     buttons[0].onclick=()=>{
+       buttons.forEach(b=>b.disabled=true);
+       buttons[0].classList.add('yes');
+       success();
+     };
+     replay();
+   }
+   next.onclick=()=>{if(++round===3)win(club);else show()};
+ }
+ show();
+}
 
 let visited=new Set();
 const PLACES=[['dog','🐕','Алексей',dogPlay],['cats','🐈','Котики',cats],['banya','🛁','Баня',banya],['garden','🥕','Огород',garden],['volga','🚤','Волга',volga]];
@@ -454,7 +626,7 @@ function arrive(){
 }
 function village(){
   const st=screen('У бабушки в гостях',SUMMER);
-  st.innerHTML=ask(visited.size===PLACES.length?'Ты всё успела! Пора пить чай.':'Куда пойдём?')+`<div class="row" style="flex-wrap:nowrap;gap:0">${granny('160px')}${sofia('110px','sum')}${grandpa('170px')}</div><div class="row">${PLACES.map((p,i)=>`<button class="tile pick lbl" data-i="${i}"><b>${p[1]}</b>${p[2]}${visited.has(p[0])?' ✅':''}</button>`).join('')}<button class="tile pick lbl" id="bye"><b>🫖</b>Чай</button></div>`;
+  st.innerHTML=ask(visited.size===PLACES.length?'Ты всё успела! Пора пить чай.':'Куда пойдём?')+`<div class="row" style="flex-wrap:nowrap;gap:0">${granny('160px')}${sofia('110px','sum')}${grandpa('170px')}</div><div class="row">${PLACES.map((p,i)=>`<button class="tile pick lbl" data-i="${i+roomPage*6}"><b>${p[1]}</b>${p[2]}${visited.has(p[0])?' ✅':''}</button>`).join('')}<button class="tile pick lbl" id="bye"><b>🫖</b>Чай</button></div>`;
   st.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{boop();PLACES[b.dataset.i][3]()});
   $('#bye').onclick=()=>{const s=screen('Семейный чай','linear-gradient(#b5651d,#ffd9a0)',village);
     s.innerHTML=`<div class="row" style="flex-wrap:nowrap;gap:0">${granny('160px')}${mom('175px')}${sofia('120px','sum')}${dad('185px')}${grandpa('170px')}</div><div style="font-size:54px">🫖🥧🍓🍯</div><div class="row">${dog('110px')}${cat('#e8913a','70px')}${cat('#888','70px')}</div>`;
@@ -476,15 +648,15 @@ function dogPlay(){
       later(()=>{b.disabled=false;say('Гав! Принёс!','dad');$('#h').textContent='🎾'.repeat(++n);if(n===3){b.disabled=true;later(()=>win(done('dog')),900)}},1150)}}
 }
 function cats(){
-  const st=screen('Котики',SUMMER,village);const C=[['Сеня','#e8913a'],['Пушок','#8d8d93'],['Уголёк','#333']];let found=0;
-  st.innerHTML=ask('Котики спрятались! Найди всех. Один из них — Сеня.')+`<div class="scene" id="y" style="background:#ffffff30"></div>`;
+  const st=screen('Котики',SUMMER,village);const C=[['Стасик','#e8913a'],['Пушок','#8d8d93'],['Уголёк','#333']];let found=0;
+  st.innerHTML=ask('Котики спрятались! Найди всех. Один из них — Стасик.')+`<div class="scene" id="y" style="background:#ffffff30"></div>`;
   mix(['🌳','🛢️','🧺','📦','🌻','🪵']).forEach((h,i)=>{const b=document.createElement('button');b.className='abs';b.style.cssText=`left:${i%2*48+6}%;top:${(i/2|0)*32+3}%;width:40%;height:29%;background:none;border:0;font-size:92px`;b.textContent=h;const k=i%2?null:C[i/2];
     b.dataset.k=k?k[0]:'';$('#y').append(b)});
   const spots=mix([...$('#y').children]);$('#y').querySelectorAll('button').forEach(b=>b.dataset.k='');spots.slice(0,3).forEach((b,i)=>b.dataset.k=i);
   spots.forEach(b=>b.onclick=()=>{if(b.done)return;if(b.dataset.k===''){oops();say('Тут никого. Поищи ещё!');b.classList.remove('wig');void b.offsetWidth;b.classList.add('wig');return}
     b.done=true;const[n,col]=C[b.dataset.k];b.innerHTML=cat(col,'100%')+`<div class="ask" style="font-size:16px;padding:2px">${n}</div>`;b.firstChild.style.margin='auto';b.firstChild.style.height='75%';b.classList.add('hop');ding();say(`Мяу! Это ${n}!`,'kid');if(++found===3)later(feed,1800)});
-  function feed(){const s=screen('Покорми Сеню',SUMMER,village);s.innerHTML=ask('Что дадим Сене?')+cat('#e8913a','220px');
-    choices(s,['🐟','🪨','🧦'].map(x=>({id:x,html:x})),'🐟','Сеня такое не ест!',()=>{say('Мур-мур-мур!','kid');win(done('cats'))})}
+  function feed(){const s=screen('Покорми Стасика',SUMMER,village);s.innerHTML=ask('Что дадим Стасику?')+cat('#e8913a','220px');
+    choices(s,['🐟','🪨','🧦'].map(x=>({id:x,html:x})),'🐟','Стасик такое не ест!',()=>{say('Мур-мур-мур!','kid');win(done('cats'))})}
 }
 function banya(){
   const st=screen('Баня','linear-gradient(#5a3418,#c48a54)',village);
